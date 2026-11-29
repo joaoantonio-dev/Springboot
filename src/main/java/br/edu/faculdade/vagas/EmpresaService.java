@@ -1,64 +1,79 @@
 package br.edu.faculdade.vagas;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Optional;
 
-// A aula 03 acrescenta dois imports aqui:
-// import java.util.Optional;
-// import java.util.UUID;
-
-/**
- * O mesmo formato do VagaService, com uma diferença que é da frente 2: empresa
- * se busca por slug, não por id — é o slug que vai na URL.
- */
 @Service
 public class EmpresaService {
 
     private final EmpresaRepository repositorio;
+    private final VagaRepository vagaRepositorio;
 
-    public EmpresaService(EmpresaRepository repositorio) {
+    public EmpresaService(EmpresaRepository repositorio, VagaRepository vagaRepositorio) {
         this.repositorio = repositorio;
+        this.vagaRepositorio = vagaRepositorio;
     }
 
-    public List<Empresa> listar() {
-        return repositorio.todas();
-    }
-
-    // Lista, pelo mesmo motivo da frente 1: ainda não há como dizer "não achei".
-    public List<Empresa> buscarPorSlug(String slug) {
-        return repositorio.todas().stream()
-                .filter(e -> e.slug().equals(slug))
+    @Transactional(readOnly = true)
+    public List<EmpresaResposta> listar(String nome) {
+        String filtro = (nome == null || nome.isBlank()) ? null : nome.trim();
+        return repositorio.buscarPorNome(filtro).stream()
+                .map(EmpresaResposta::de)
                 .toList();
     }
 
-    // =========================================================================
-    // AULA 03 · a frente 2 e o identificador que vem de fora
-    //
-    // A frente 1 inventa o identificador da vaga. Aqui não: o slug vem no
-    // corpo, escolhido por quem cria, e a API só o guarda. O que a API gera é o
-    // id — que nesta frente não identifica coisa nenhuma nas URLs.
-    //
-    // Não há PUT de empresa nesta aula: trocar o slug seria trocar o endereço
-    // do recurso, e isso é uma decisão de contrato que a turma ainda não tem
-    // ferramenta para tomar.
-    //
-    // Para ativar: descomente o bloco abaixo e apague o buscarPorSlug da aula
-    // 02, acima.
-    // =========================================================================
-    //
-    // public Optional<Empresa> buscarPorSlug(String slug) {
-    //     return repositorio.porSlug(slug);
-    // }
-    //
-    // public Empresa criar(Empresa nova) {
-    //     Empresa comId = new Empresa(
-    //         UUID.randomUUID().toString(),
-    //         nova.nome(), nova.slug(), nova.site(), nova.descricao());
-    //     return repositorio.salvar(comId);
-    // }
-    //
-    // public boolean apagar(String slug) {
-    //     return repositorio.remover(slug);
-    // }
+    @Transactional(readOnly = true)
+    public Optional<EmpresaResposta> buscarPorSlug(String slug) {
+        return repositorio.findBySlug(slug).map(EmpresaResposta::de);
+    }
+
+    @Transactional
+    public EmpresaResposta criar(EmpresaEntrada entrada) {
+        String slugNormalizado = entrada.slug().trim();
+        if (repositorio.findBySlug(slugNormalizado).isPresent()) {
+            throw new RecursoJaExiste("Empresa '" + slugNormalizado + "' já existe.");
+        }
+
+        Empresa nova = new Empresa(
+                entrada.nome().trim(),
+                slugNormalizado,
+                entrada.site(),
+                entrada.descricao()
+        );
+        return EmpresaResposta.de(repositorio.save(nova));
+    }
+
+    @Transactional
+    public ResultadoExclusao apagar(String slug) {
+        Optional<Empresa> encontrada = repositorio.findBySlug(slug);
+        if (encontrada.isEmpty()) {
+            return ResultadoExclusao.NAO_ENCONTRADA;
+        }
+
+        if (vagaRepositorio.contarPorEmpresaSlug(slug) > 0) {
+            throw new EmpresaEmUso("Não é possível apagar a empresa '" + slug + "' porque ela possui vagas.");
+        }
+
+        repositorio.delete(encontrada.get());
+        return ResultadoExclusao.APAGADA;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<List<VagaResposta>> listarVagasDaEmpresa(String slug) {
+        if (repositorio.findBySlug(slug).isEmpty()) {
+            return Optional.empty();
+        }
+        List<VagaResposta> vagas = vagaRepositorio.buscarPorEmpresaSlug(slug).stream()
+                .map(VagaResposta::de)
+                .toList();
+        return Optional.of(vagas);
+    }
+
+    public enum ResultadoExclusao {
+        APAGADA,
+        NAO_ENCONTRADA
+    }
 }
