@@ -2,14 +2,10 @@ package br.edu.faculdade.vagas;
 
 import org.springframework.stereotype.Service;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Collectors;
 
-/**
- * A entrega da aula 02, intacta. Evoluir a API não pode quebrar o que já
- * existia — conferir isso faz parte de juntar as quatro partes da aula 03.
- */
 @Service
 public class EstatisticasService {
 
@@ -19,20 +15,19 @@ public class EstatisticasService {
         this.vagas = vagas;
     }
 
-    // Map.of aceita no máximo 10 pares; são quatro aqui, então cabe. Se a
-    // equipe quiser mais números, troque por new LinkedHashMap<>() — e de
-    // quebra a ordem das chaves passa a ser a que você escreveu.
+    // LinkedHashMap: as chaves saem sempre na ordem em que foram escritas.
     public Map<String, Object> resumo() {
-        List<Vaga> todas = vagas.findAll();
-        return Map.of(
-            "totalDeVagas", todas.size(),
-            "aceitamIniciante", todas.stream()
-                .filter(Vaga::aceitaIniciante)
-                .count(),
-            "porArea", todas.stream()
-                .collect(Collectors.groupingBy(Vaga::area, Collectors.counting())),
-            "porSenioridade", todas.stream()
-                .collect(Collectors.groupingBy(Vaga::senioridade, Collectors.counting()))
-        );
+        Map<String, Object> resumo = new LinkedHashMap<>();
+        resumo.put("totalDeVagas", vagas.count());
+        resumo.put("aceitamIniciante", vagas.countByAceitaIniciante(true));
+        resumo.put("porArea", comoMapa(vagas.contarPorArea()));
+        resumo.put("porSenioridade", comoMapa(vagas.contarPorSenioridade()));
+        return resumo;
+    }
+
+    private Map<String, Long> comoMapa(List<Contagem> contagens) {
+        Map<String, Long> mapa = new LinkedHashMap<>();
+        contagens.forEach(c -> mapa.put(c.chave(), c.total()));
+        return mapa;
     }
 }
