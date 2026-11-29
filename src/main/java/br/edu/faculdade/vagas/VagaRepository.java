@@ -1,10 +1,10 @@
 package br.edu.faculdade.vagas;
 
+import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
-import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface VagaRepository extends JpaRepository<Vaga, Long> {
     // Busca no banco: cada filtro opcional vira "(:x is null or ...)".
@@ -39,4 +39,10 @@ public interface VagaRepository extends JpaRepository<Vaga, Long> {
     List<Contagem> contarPorSenioridade();
 
     long countByAceitaIniciante(boolean aceitaIniciante);
+
+    @Query("select count(v) from Vaga v where v.empresaSlug = :slug")
+    long contarPorEmpresaSlug(@Param("slug") String slug);
+
+    @Query("select v from Vaga v where v.empresaSlug = :slug order by v.id")
+    List<Vaga> buscarPorEmpresaSlug(@Param("slug") String slug);
 }

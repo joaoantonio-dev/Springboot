@@ -14,4 +14,4 @@ public record EmpresaEntrada(
     String site,
 
     String descricao
-) {}
+) { }

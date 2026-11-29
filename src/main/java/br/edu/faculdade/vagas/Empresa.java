@@ -1,17 +1,45 @@
 package br.edu.faculdade.vagas;
 
-/**
- * Frente 2 · quem publica as vagas.
- *
- * O identificador desta frente é o slug, não o id: é ele que vai na URL, é ele
- * que a Vaga guarda em empresaSlug, e é ele que o cliente escolhe ao criar.
- * O id continua aqui por herança da aula 02 — na aula 05, quando o banco
- * entrar, ele passa a ser gerado por lá.
- */
-public record Empresa(
-    String id,
-    String nome,
-    String slug,
-    String site,
-    String descricao
-) { }
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+
+@Entity
+public class Empresa {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String nome;
+
+    @Column(nullable = false, unique = true)
+    private String slug;
+
+    private String site;
+
+    @Column(length = 1000)
+    private String descricao;
+
+    protected Empresa() { }
+
+    public Empresa(String nome, String slug, String site, String descricao) {
+        trocarDados(nome, slug, site, descricao);
+    }
+
+    public void trocarDados(String nome, String slug, String site, String descricao) {
+        this.nome = nome;
+        this.slug = slug;
+        this.site = site;
+        this.descricao = descricao;
+    }
+
+    public Long id() { return id; }
+    public String nome() { return nome; }
+    public String slug() { return slug; }
+    public String site() { return site; }
+    public String descricao() { return descricao; }
+}

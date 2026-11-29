@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.net.URI;
@@ -24,29 +25,36 @@ public class EmpresaController {
     }
 
     @GetMapping
-    public List<Empresa> listar() {
-        return servico.listar();
+    public List<EmpresaResposta> listar(@RequestParam(required = false) String nome) {
+        return servico.listar(nome);
     }
 
     @GetMapping("/{slug}")
-    public ResponseEntity<Empresa> porSlug(@PathVariable String slug) {
+    public ResponseEntity<EmpresaResposta> porSlug(@PathVariable String slug) {
         return servico.buscarPorSlug(slug)
-            .map(ResponseEntity::ok)
-            .orElse(ResponseEntity.notFound().build());
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/{slug}/vagas")
+    public ResponseEntity<List<VagaResposta>> vagasDaEmpresa(@PathVariable String slug) {
+        return servico.listarVagasDaEmpresa(slug)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
     }
 
     @PostMapping
-    public ResponseEntity<Empresa> criar(@Valid @RequestBody EmpresaEntrada entrada) {
-        Empresa salva = servico.criar(entrada);
+    public ResponseEntity<EmpresaResposta> criar(@Valid @RequestBody EmpresaEntrada entrada) {
+        EmpresaResposta salva = servico.criar(entrada);
         URI onde = URI.create("/empresas/" + salva.slug());
         return ResponseEntity.created(onde).body(salva);
     }
 
     @DeleteMapping("/{slug}")
     public ResponseEntity<Void> apagar(@PathVariable String slug) {
-        return servico.apagar(slug)
-            ? ResponseEntity.noContent().build()
-            : ResponseEntity.notFound().build();
+        return switch (servico.apagar(slug)) {
+            case APAGADA -> ResponseEntity.noContent().build();
+            case NAO_ENCONTRADA -> ResponseEntity.notFound().build();
+        };
     }
 }
-

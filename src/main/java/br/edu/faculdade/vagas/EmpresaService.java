@@ -1,50 +1,79 @@
 package br.edu.faculdade.vagas;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.UUID;
 
-/**
- * O mesmo formato do VagaService, com uma diferença que é da frente 2: empresa
- * se busca por slug, não por id — é o slug que vai na URL.
- */
 @Service
 public class EmpresaService {
 
     private final EmpresaRepository repositorio;
+    private final VagaRepository vagaRepositorio;
 
-    public EmpresaService(EmpresaRepository repositorio) {
+    public EmpresaService(EmpresaRepository repositorio, VagaRepository vagaRepositorio) {
         this.repositorio = repositorio;
+        this.vagaRepositorio = vagaRepositorio;
     }
 
-    public List<Empresa> listar() {
-        return repositorio.todas();
+    @Transactional(readOnly = true)
+    public List<EmpresaResposta> listar(String nome) {
+        String filtro = (nome == null || nome.isBlank()) ? null : nome.trim();
+        return repositorio.buscarPorNome(filtro).stream()
+                .map(EmpresaResposta::de)
+                .toList();
     }
 
-    public Optional<Empresa> buscarPorSlug(String slug) {
-        return repositorio.porSlug(slug);
+    @Transactional(readOnly = true)
+    public Optional<EmpresaResposta> buscarPorSlug(String slug) {
+        return repositorio.findBySlug(slug).map(EmpresaResposta::de);
     }
 
-    public Empresa criar(EmpresaEntrada entrada) {
-    // Checagem de REGRA DE NEGÓCIO (slug repetido)
-        if (repositorio.porSlug(entrada.slug()).isPresent()) {
-            throw new RecursoJaExiste("Empresa " + entrada.slug() + " já existe.");
+    @Transactional
+    public EmpresaResposta criar(EmpresaEntrada entrada) {
+        String slugNormalizado = entrada.slug().trim();
+        if (repositorio.findBySlug(slugNormalizado).isPresent()) {
+            throw new RecursoJaExiste("Empresa '" + slugNormalizado + "' já existe.");
         }
 
         Empresa nova = new Empresa(
-            UUID.randomUUID().toString(),
-            entrada.nome(),
-            entrada.slug(),
-            entrada.site(),
-            entrada.descricao()
+                entrada.nome().trim(),
+                slugNormalizado,
+                entrada.site(),
+                entrada.descricao()
         );
-
-        return repositorio.salvar(nova);
+        return EmpresaResposta.de(repositorio.save(nova));
     }
 
-    public boolean apagar(String slug) {
-        return repositorio.remover(slug);
+    @Transactional
+    public ResultadoExclusao apagar(String slug) {
+        Optional<Empresa> encontrada = repositorio.findBySlug(slug);
+        if (encontrada.isEmpty()) {
+            return ResultadoExclusao.NAO_ENCONTRADA;
+        }
+
+        if (vagaRepositorio.contarPorEmpresaSlug(slug) > 0) {
+            throw new EmpresaEmUso("Não é possível apagar a empresa '" + slug + "' porque ela possui vagas.");
+        }
+
+        repositorio.delete(encontrada.get());
+        return ResultadoExclusao.APAGADA;
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<List<VagaResposta>> listarVagasDaEmpresa(String slug) {
+        if (repositorio.findBySlug(slug).isEmpty()) {
+            return Optional.empty();
+        }
+        List<VagaResposta> vagas = vagaRepositorio.buscarPorEmpresaSlug(slug).stream()
+                .map(VagaResposta::de)
+                .toList();
+        return Optional.of(vagas);
+    }
+
+    public enum ResultadoExclusao {
+        APAGADA,
+        NAO_ENCONTRADA
     }
 }
