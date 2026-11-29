@@ -14,7 +14,6 @@ public class TratadorDeErros {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ProblemDetail campoInvalido(MethodArgumentNotValidException e) {
-
         ProblemDetail problema = ProblemDetail
                 .forStatusAndDetail(HttpStatus.BAD_REQUEST,
                         "Um ou mais campos estão inválidos.");
@@ -25,6 +24,22 @@ public class TratadorDeErros {
                 .forEach(f -> erros.put(f.getField(), f.getDefaultMessage()));
         problema.setProperty("campos", erros);
 
+        return problema;
+    }
+
+    @ExceptionHandler(RecursoJaExiste.class)
+    public ProblemDetail recursoJaExiste(RecursoJaExiste e) {
+        ProblemDetail problema = ProblemDetail
+                .forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problema.setTitle("Conflito");
+        return problema;
+    }
+
+    @ExceptionHandler(EmpresaEmUso.class)
+    public ProblemDetail empresaEmUso(EmpresaEmUso e) {
+        ProblemDetail problema = ProblemDetail
+                .forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+        problema.setTitle("Empresa possui vagas");
         return problema;
     }
 }
