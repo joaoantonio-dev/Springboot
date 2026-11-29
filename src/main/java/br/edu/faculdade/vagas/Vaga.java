@@ -1,28 +1,62 @@
 package br.edu.faculdade.vagas;
 
-/**
- * Frente 1 · o modelo do recurso principal da API.
- *
- * Um record é só dado, então NÃO leva anotação: os estereótipos
- * (@Repository, @Service, @RestController) marcam classes que fazem alguma
- * coisa, e um record não faz nada — ele guarda.
- *
- * O id é String, e não número: o que vem da URL é sempre texto, e comparar
- * texto com texto evita conversão em todo lugar. Na aula 05, quando o banco
- * entrar, ele vira Long e a conversão passa a ser trabalho do Spring.
- *
- * Até a aula 03 este record era também o corpo do POST. A aula 04 separou as
- * duas coisas: o que entra é VagaEntrada, o que sai é VagaResposta, e a Vaga
- * fica do lado de dentro — do service para o repository. É por isso que
- * descricao pode existir aqui sem aparecer na resposta.
- */
-public record Vaga(
-    String id,
-    String titulo,
-    String descricao,
-    String area,
-    String senioridade,
-    String local,
-    boolean aceitaIniciante,
-    String empresaSlug
-) { }
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+
+@Entity
+public class Vaga {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, length = 120)
+    private String titulo;
+
+    @Column(length = 1000)
+    private String descricao;
+
+    @Column(nullable = false)
+    private String area;
+
+    @Column(nullable = false)
+    private String senioridade;
+
+    private String local;
+
+    private boolean aceitaIniciante;
+
+    @Column(nullable = false)
+    private String empresaSlug;
+
+    // Exigido pela JPA, e só por ela.
+    protected Vaga() { }
+
+    public Vaga(String titulo, String descricao, String area, String senioridade,
+                String local, boolean aceitaIniciante, String empresaSlug) {
+        trocarDados(titulo, descricao, area, senioridade, local, aceitaIniciante, empresaSlug);
+    }
+
+    public void trocarDados(String titulo, String descricao, String area, String senioridade,
+                            String local, boolean aceitaIniciante, String empresaSlug) {
+        this.titulo = titulo;
+        this.descricao = descricao;
+        this.area = area;
+        this.senioridade = senioridade;
+        this.local = local;
+        this.aceitaIniciante = aceitaIniciante;
+        this.empresaSlug = empresaSlug;
+    }
+
+    public Long id() { return id; }
+    public String titulo() { return titulo; }
+    public String descricao() { return descricao; }
+    public String area() { return area; }
+    public String senioridade() { return senioridade; }
+    public String local() { return local; }
+    public boolean aceitaIniciante() { return aceitaIniciante; }
+    public String empresaSlug() { return empresaSlug; }
+}
