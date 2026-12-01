@@ -15,13 +15,15 @@ public class EstatisticasService {
         this.vagas = vagas;
     }
 
-    // LinkedHashMap: as chaves saem sempre na ordem em que foram escritas.
+    // Quem conta é o banco: cinco consultas pequenas, e nenhuma vaga atravessa
+    // a rede. LinkedHashMap: as chaves saem sempre na ordem em que foram escritas.
     public Map<String, Object> resumo() {
         Map<String, Object> resumo = new LinkedHashMap<>();
         resumo.put("totalDeVagas", vagas.count());
         resumo.put("aceitamIniciante", vagas.countByAceitaIniciante(true));
         resumo.put("porArea", comoMapa(vagas.contarPorArea()));
         resumo.put("porSenioridade", comoMapa(vagas.contarPorSenioridade()));
+        resumo.put("porEmpresa", comoMapa(vagas.contarPorEmpresa()));
         return resumo;
     }
 

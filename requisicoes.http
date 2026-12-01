@@ -157,3 +157,24 @@ GET http://localhost:8080/vagas/busca?area=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 
 ### frente 4 · os números do catálogo, contados no banco — 200
 GET http://localhost:8080/estatisticas
+
+### frente 4 · busca por tecnologia, sem diferença de maiúscula — 200
+GET http://localhost:8080/vagas/busca?tecnologia=react
+
+### frente 4 · busca por empresa — 200
+GET http://localhost:8080/vagas/busca?empresa=nuvem-rosa
+
+### frente 4 · dois filtros que atravessam relação — 200
+GET http://localhost:8080/vagas/busca?tecnologia=sql&area=dados
+
+### frente 4 · busca sem filtro nenhum — 200, todas as vagas
+GET http://localhost:8080/vagas/busca
+
+### frente 4 · busca sem resultado — 200 com [], e isso está certo
+GET http://localhost:8080/vagas/busca?area=Computação Quântica
+
+### frente 4 · filtro com mais de 60 caracteres — 400
+GET http://localhost:8080/vagas/busca?area=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+
+### frente 4 · os números, contados pelo banco — 200
+GET http://localhost:8080/estatisticas

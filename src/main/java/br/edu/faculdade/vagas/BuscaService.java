@@ -13,9 +13,10 @@ public class BuscaService {
         this.repositorio = repositorio;
     }
 
-    // Os filtros agora estão no where do banco: voltam só as vagas que servem.
-    public List<VagaResposta> buscar(String area, String senioridade, Boolean aceitaIniciante) {
-        return repositorio.buscar(area, senioridade, aceitaIniciante).stream()
+    // Os cinco filtros estão no where do banco: volta só o que sai na resposta.
+    public List<VagaResposta> buscar(String area, String senioridade, Boolean aceitaIniciante,
+                                     String empresa, String tecnologia) {
+        return repositorio.buscar(area, senioridade, aceitaIniciante, empresa, tecnologia).stream()
                 .map(VagaResposta::de)
                 .toList();
     }

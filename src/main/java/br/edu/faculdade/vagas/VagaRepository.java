@@ -28,20 +28,29 @@ public interface VagaRepository extends JpaRepository<Vaga, Long> {
     @EntityGraph(attributePaths = {"empresa", "tecnologias"})
     Page<Vaga> findAll(Pageable pageable);
 
-    // Busca no banco: cada filtro opcional vira "(:x is null or ...)".
-    // O cast é necessário no PostgreSQL: sem ele, um filtro que não veio
-    // chega como bytes, e lower(bytes) não existe (dá erro 500).
+    // Aula 08: a busca dentro do banco, com os cinco filtros opcionais.
+    // Cada filtro vira "(:x is null or ...)": filtro que não veio não restringe nada.
+    // O cast: no PostgreSQL, um parâmetro null chega sem tipo (bytea), e
+    // lower(bytea) não existe. O cast diz que é texto.
+    // O exists, e não join: o join descartaria as vagas sem nenhuma tecnologia
+    // mesmo quando ninguém pediu filtro de tecnologia.
     @EntityGraph(attributePaths = {"empresa", "tecnologias"})
     @Query("""
             select v from Vaga v
             where (:area is null or lower(v.area) = lower(cast(:area as String)))
               and (:senioridade is null or lower(v.senioridade) = lower(cast(:senioridade as String)))
               and (:aceitaIniciante is null or v.aceitaIniciante = :aceitaIniciante)
+              and (:empresa is null or v.empresa.slug = :empresa)
+              and (:tecnologia is null or exists (
+                    select t from v.tecnologias t
+                    where lower(t.nome) = lower(cast(:tecnologia as String))))
             order by v.id
             """)
     List<Vaga> buscar(@Param("area") String area,
                       @Param("senioridade") String senioridade,
-                      @Param("aceitaIniciante") Boolean aceitaIniciante);
+                      @Param("aceitaIniciante") Boolean aceitaIniciante,
+                      @Param("empresa") String empresa,
+                      @Param("tecnologia") String tecnologia);
 
     // Contagens feitas pelo banco, com group by.
     @Query("""
@@ -70,4 +79,13 @@ public interface VagaRepository extends JpaRepository<Vaga, Long> {
     @EntityGraph(attributePaths = {"empresa", "tecnologias"})
     @Query("select v from Vaga v where v.empresa.slug = :slug order by v.id")
     List<Vaga> buscarPorEmpresaSlug(@Param("slug") String slug);
+
+    // Aula 08 · frente 4: a contagem por empresa, no banco.
+    @Query("""
+            select new br.edu.faculdade.vagas.Contagem(v.empresa.slug, count(v))
+            from Vaga v
+            group by v.empresa.slug
+            order by v.empresa.slug
+            """)
+    List<Contagem> contarPorEmpresa();
 }
