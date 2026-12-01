@@ -52,4 +52,13 @@ public class TratadorDeErros {
         pd.setDetail("Campo de ordenação inexistente.");
         return pd;
     }
+    // Aula 07: um campo que aponta para algo que não existe (o empresaSlug da vaga).
+    @ExceptionHandler(CampoInvalido.class)
+    public ProblemDetail referenciaInvalida(CampoInvalido e) {
+        ProblemDetail problema = ProblemDetail
+                .forStatusAndDetail(HttpStatus.BAD_REQUEST, "Um ou mais campos estão inválidos.");
+        problema.setTitle("Dados inválidos");
+        problema.setProperty("campos", Map.of(e.campo(), e.getMessage()));
+        return problema;
+    }
 }
