@@ -19,7 +19,8 @@ public class BuscaController {
     }
 
     // Filtro que não veio = sem restrição (200 com a lista inteira).
-    // Filtro com mais de 60 caracteres = 400.
+    // Sem resultado = 200 com [], que aqui está certo.
+    // Filtro com mais caracteres que o limite = 400.
     @GetMapping("/busca")
     public List<VagaResposta> buscar(
             @RequestParam(required = false)
@@ -28,7 +29,13 @@ public class BuscaController {
             @RequestParam(required = false)
             @Size(max = 60, message = "a senioridade aceita no máximo 60 caracteres") String senioridade,
 
-            @RequestParam(required = false) Boolean aceitaIniciante) {
-        return servico.buscar(area, senioridade, aceitaIniciante);
+            @RequestParam(required = false) Boolean aceitaIniciante,
+
+            @RequestParam(required = false)
+            @Size(max = 60, message = "a empresa aceita no máximo 60 caracteres") String empresa,
+
+            @RequestParam(required = false)
+            @Size(max = 40, message = "a tecnologia aceita no máximo 40 caracteres") String tecnologia) {
+        return servico.buscar(area, senioridade, aceitaIniciante, empresa, tecnologia);
     }
 }
