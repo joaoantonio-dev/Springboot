@@ -1,15 +1,37 @@
 package br.edu.faculdade.vagas;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.util.List;
+import java.util.Optional;
 
 public interface VagaRepository extends JpaRepository<Vaga, Long> {
+
+    // Aula 07: toda vaga que sai pela API mostra a empresa e as tecnologias.
+    // Quem busca vaga busca os dois JUNTO, no mesmo select, com join. Sem isto:
+    // 1 select das vagas + 1 por empresa (o N+1) ou, com o open-in-view
+    // desligado, LazyInitializationException.
+    @Override
+    @EntityGraph(attributePaths = {"empresa", "tecnologias"})
+    List<Vaga> findAll();
+
+    @Override
+    @EntityGraph(attributePaths = {"empresa", "tecnologias"})
+    Optional<Vaga> findById(Long id);
+
+    @Override
+    @EntityGraph(attributePaths = {"empresa", "tecnologias"})
+    Page<Vaga> findAll(Pageable pageable);
+
     // Busca no banco: cada filtro opcional vira "(:x is null or ...)".
     // O cast é necessário no PostgreSQL: sem ele, um filtro que não veio
     // chega como bytes, e lower(bytes) não existe (dá erro 500).
+    @EntityGraph(attributePaths = {"empresa", "tecnologias"})
     @Query("""
             select v from Vaga v
             where (:area is null or lower(v.area) = lower(cast(:area as String)))
@@ -40,9 +62,12 @@ public interface VagaRepository extends JpaRepository<Vaga, Long> {
 
     long countByAceitaIniciante(boolean aceitaIniciante);
 
-    @Query("select count(v) from Vaga v where v.empresaSlug = :slug")
+    // Usadas pela frente 2 (empresa). Desde a aula 07 a vaga aponta para a
+    // empresa, e não guarda mais o slug: o caminho é v.empresa.slug.
+    @Query("select count(v) from Vaga v where v.empresa.slug = :slug")
     long contarPorEmpresaSlug(@Param("slug") String slug);
 
-    @Query("select v from Vaga v where v.empresaSlug = :slug order by v.id")
+    @EntityGraph(attributePaths = {"empresa", "tecnologias"})
+    @Query("select v from Vaga v where v.empresa.slug = :slug order by v.id")
     List<Vaga> buscarPorEmpresaSlug(@Param("slug") String slug);
 }
