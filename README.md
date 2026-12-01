@@ -82,7 +82,7 @@ Cada pessoa carrega uma frente, e o `git log` mostra quem fez o quê.
 
 | Frente | Pessoa | Recurso | Arquivos |
 | --- | --- | --- | --- |
-| 1 | Filipe Fernandes | Vaga | `Vaga`, `VagaEntrada`, `VagaResposta`, `VagaRepository`, `VagaService`, `VagaController` |
+| 1 | Luis Guilherme | Vaga | `Vaga`, `VagaEntrada`, `VagaResposta`, `VagaRepository`, `VagaService`, `VagaController` |
 | 2 | João Antonio | Empresa | `Empresa`, `EmpresaEntrada`, `EmpresaRepository`, `EmpresaService`, `EmpresaController` |
 | 3 | Luis Guilherme | Pessoa | `Pessoa`, `PessoaRepository`, `PessoaService`, `PessoaController` |
 | 4 | Guilherme Santana | Busca e números | `BuscaService`, `BuscaController`, `EstatisticasService`, `EstatisticasController`, `Contagem` |
