@@ -1,11 +1,12 @@
 package br.edu.faculdade.vagas;
 
 import jakarta.validation.Valid;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.net.URI;
-import java.util.List;
 
 @RestController
 @RequestMapping("/vagas")
@@ -18,8 +19,8 @@ public class VagaController {
     }
 
     @GetMapping
-    public List<VagaResposta> listar() {
-        return servico.listar();
+    public Pagina<VagaResposta> listar(@PageableDefault(sort = "id") Pageable pageable) {
+        return Pagina.de(servico.listar(pageable));
     }
 
     @GetMapping("/{id}")
