@@ -5,6 +5,9 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.dao.InvalidDataAccessApiUsageException;
+
+
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -41,5 +44,12 @@ public class TratadorDeErros {
                 .forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
         problema.setTitle("Empresa possui vagas");
         return problema;
+    }
+    @ExceptionHandler(InvalidDataAccessApiUsageException.class)
+    public ProblemDetail sortInvalido(InvalidDataAccessApiUsageException e) {
+        ProblemDetail pd = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
+        pd.setTitle("Parâmetro inválido");
+        pd.setDetail("Campo de ordenação inexistente.");
+        return pd;
     }
 }

@@ -1,5 +1,8 @@
 package br.edu.faculdade.vagas;
 
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -30,13 +33,14 @@ public class VagaService {
         return VagaResposta.de(repositorio.save(nova));
     }
 
+    @Transactional
     public Optional<VagaResposta> trocar(Long id, VagaEntrada nova) {
         return repositorio.findById(id).map(existente -> {
             existente.trocarDados(
                     nova.titulo(), nova.descricao(), nova.area(),
                     nova.senioridade(), nova.local(),
                     Boolean.TRUE.equals(nova.aceitaIniciante()), nova.empresaSlug());
-            return VagaResposta.de(repositorio.save(existente));
+            return VagaResposta.de(existente);
         });
     }
 
@@ -47,5 +51,10 @@ public class VagaService {
         }
         repositorio.deleteById(id);
         return true;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<VagaResposta> listar(Pageable pageable) {
+        return repositorio.findAll(pageable).map(VagaResposta::de);
     }
 }
